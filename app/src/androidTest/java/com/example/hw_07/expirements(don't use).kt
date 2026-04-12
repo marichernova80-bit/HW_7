@@ -1,6 +1,7 @@
 package com.example.hw_07
 
 import android.content.Context
+import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import androidx.test.core.app.ApplicationProvider
@@ -28,7 +29,6 @@ class ExampleInstrumentedTest {
         val appContext = InstrumentationRegistry.getInstrumentation().targetContext
         assertEquals("com.example.hw_07", appContext.packageName)
     }
-
 
     @Test
     fun test() {
@@ -175,6 +175,36 @@ class ExampleInstrumentedTest {
         doneButton?.click()
 
       //  device.dumpWindowHierarchy(System.out)
+
+    }
+
+    @Test
+    fun test2() {
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        val device = UiDevice.getInstance(instrumentation)
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val packageName = "org.isoron.uhabits"
+
+        device.executeShellCommand("pm clear $packageName")
+        device.pressHome()
+
+        val intent = context.packageManager.getLaunchIntentForPackage(packageName)?.apply {
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
+        }
+        if (intent == null) throw AssertionError("Приложение $packageName не установлено")
+        context.startActivity(intent)
+
+        device.wait(Until.hasObject(By.pkg(packageName)), 10000)
+
+        val skipButton = device.wait(Until.findObject(By.res("$packageName:id/skip")), 5000)
+            ?: device.findObject(By.desc("SKIP"))
+
+
+
+        assert(skipButton != null && skipButton.isClickable) { "Кнопка Skip не найдена или недоступна" }
+        skipButton.click()
+        device.wait(Until.hasObject(By.pkg(packageName)), 10000)
+        device.dumpWindowHierarchy(System.out)
 
     }
 }
